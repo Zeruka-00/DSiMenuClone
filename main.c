@@ -285,8 +285,8 @@ static bool audio_init(void)
     ndspChnSetInterp(0, NDSP_INTERP_LINEAR);
     ndspChnSetRate(0, 16000.0f);
     ndspChnSetFormat(0, NDSP_FORMAT_MONO_PCM16);
-    ndspChnSetLooping(0, true);
     memset(&g_wave, 0, sizeof(g_wave));
+    g_wave.looping = true;
     g_wave.data_vaddr = g_audio_buf;
     g_wave.nsamples   = size / sizeof(s16);
     g_wave.status     = NDSP_WBUF_FREE;
