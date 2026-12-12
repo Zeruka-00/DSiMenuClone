@@ -56,29 +56,21 @@ static void ui_draw_top(void)
         C2D_Image img = C2D_SpriteSheetGetImage(g_top_bg, 0);
         C2D_DrawImageAt(img, 40, 0, 0.5f, NULL, 1.0f, 1.0f);
     } else {
-        txt("top.t3x LOAD FAILED", 200, 40, 0.7f, C2D_Color32(0xFF,0x00,0x00,0xFF));
+        txt("top.t3x LOAD FAILED", 200, 30, 0.7f, C2D_Color32(0xFF,0x00,0x00,0xFF));
         
-        FILE *f = fopen("romfs:/graphics/top.t3x", "rb");
-        if (f) {
-            fclose(f);
-            txt("File exists, but LOAD FAILED (Corrupt file?)", 200, 70, 0.5f, C2D_Color32(0xFF,0x80,0x80,0xFF));
-        } else {
-            txt("File NOT EXIST", 200, 70, 0.5f, C2D_Color32(0xFF,0x80,0x80,0xFF));
-            
-            // 遍历并打印 romfs:/graphics 目录
-            DIR *d = opendir("romfs:/graphics");
-            if (d) {
-                struct dirent *ent;
-                int y = 100;
-                txt("--- contents of romfs:/graphics ---", 200, y, 0.5f, C2D_Color32(0x00,0xFF,0x00,0xFF));
-                while ((ent = readdir(d)) && y < 220) {
-                    y += 18;
-                    txt(ent->d_name, 200, y, 0.5f, C2D_Color32(0x00,0xFF,0x00,0xFF));
-                }
-                closedir(d);
-            } else {
-                txt("--- romfs:/graphics dir NOT FOUND ---", 200, 100, 0.5f, C2D_Color32(0xFF,0xFF,0x00,0xFF));
+        // 直接遍历 romfs:/ 根目录
+        DIR *d = opendir("romfs:/");
+        if (d) {
+            struct dirent *ent;
+            int y = 60;
+            txt("--- contents of romfs:/ ---", 200, y, 0.5f, C2D_Color32(0x00,0xFF,0x00,0xFF));
+            while ((ent = readdir(d)) && y < 220) {
+                y += 16;
+                txt(ent->d_name, 200, y, 0.5f, C2D_Color32(0xFF,0xFF,0x00,0xFF));
             }
+            closedir(d);
+        } else {
+            txt("romfs:/ dir NOT FOUND", 200, 60, 0.5f, C2D_Color32(0xFF,0x80,0x80,0xFF));
         }
     }
 }
