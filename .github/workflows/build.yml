@@ -26,19 +26,27 @@ jobs:
           apt-get update && apt-get install -y imagemagick
           mkdir -p romfs/graphics
           
-          for img in top bottom bubble; do
-            if [ -f "romfs/graphics/$img.png" ]; then
-              echo "=== Processing $img.png ==="
-              magick "romfs/graphics/$img.png" -strip "romfs/graphics/${img}_clean.png" || \
-              convert "romfs/graphics/$img.png" -strip "romfs/graphics/${img}_clean.png"
-              
-              # 重点：加上 --format rgba8
-              tex3ds --format rgba8 -o "romfs/graphics/$img.t3x" "romfs/graphics/${img}_clean.png"
-            else
-              echo "=== $img.png NOT FOUND, skipping ==="
-            fi
+          echo "=== Files uploaded in repo ==="
+          find romfs -type f
+          
+          echo "=== Converting (ignoring case) ==="
+          # 寻找 png 并且统一转换成小写的 t3x
+          find romfs/graphics -type f -iname "*.png" -o -iname "*.bmp" | while read file; do
+            base=$(basename "$file")
+            name="${base%.*}"
+            lower_name=$(echo "$name" | tr '[:upper:]' '[:lower:]')
+            
+            echo "Processing $file -> romfs/graphics/${lower_name}.t3x"
+            
+            # 先洗图，放到 /tmp
+            convert "$file" -strip "/tmp/${lower_name}.png"
+            # 再转格式
+            tex3ds --format rgba8 -o "romfs/graphics/${lower_name}.t3x" "/tmp/${lower_name}.png"
           done
           
+          echo "=== Files to be packaged into 3dsx ==="
+          find romfs -type f
+
       - name: Build
         run: |
           export DEVKITPRO=/opt/devkitpro
