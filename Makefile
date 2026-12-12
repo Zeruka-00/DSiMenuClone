@@ -2,9 +2,10 @@
 .SUFFIXES:
 #---------------------------------------------------------------------------------
 
-ifeq ($(strip $(DEVKITARM)),)
-$(error "Please set DEVKITARM in your environment. export DEVKITARM=<path to>devkitARM")
-endif
+# 强制指定 devkitPro 路径，防止环境变量丢失
+export DEVKITPRO ?= /opt/devkitpro
+export DEVKITARM ?= $(DEVKITPRO)/devkitARM
+export CTRULIB   ?= $(DEVKITPRO)/libctru
 
 TOPDIR ?= $(CURDIR)
 include $(DEVKITARM)/3ds_rules
