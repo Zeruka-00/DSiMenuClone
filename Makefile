@@ -16,7 +16,7 @@ SOURCES		:=	.
 DATA		:=
 INCLUDES	:=
 GRAPHICS	:=
-ROMFS		:=
+ROMFS		:=  romfs
 
 #---------------------------------------------------------------------------------
 ARCH	:=	-march=armv6k -mtune=mpcore -mfloat-abi=hard -mtp=soft
