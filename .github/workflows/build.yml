@@ -23,20 +23,22 @@ jobs:
 
       - name: Convert Pix to T3X
         run: |
+          # 安装 imagemagick 用来清洗图片
+          apt-get update && apt-get install -y imagemagick
           mkdir -p romfs/graphics
           
-          if [ -f "romfs/graphics/top.png" ]; then
-            tex3ds --atlas -i romfs/graphics/top.png -o romfs/graphics/top.t3x
-          fi
+          for img in top bottom bubble; do
+            if [ -f "romfs/graphics/$img.png" ]; then
+              echo "=== Processing $img.png ==="
+              # 1. 强制用 imagemagick 重新存为最标准的 32位纯正 PNG
+              magick "romfs/graphics/$img.png" -strip "romfs/graphics/${img}_clean.png" || \
+              convert "romfs/graphics/$img.png" -strip "romfs/graphics/${img}_clean.png"
+              
+              # 2. 正确调用 tex3ds (没有 -i，输入文件放最后)
+              tex3ds -o "romfs/graphics/$img.t3x" "romfs/graphics/${img}_clean.png"
+            fi
+          done
           
-          if [ -f "romfs/graphics/bottom.png" ]; then
-            tex3ds --atlas -i romfs/graphics/bottom.png -o romfs/graphics/bottom.t3x
-          fi
-          
-          if [ -f "romfs/graphics/bubble.png" ]; then
-            tex3ds --atlas -i romfs/graphics/bubble.png -o romfs/graphics/bubble.t3x
-          fi
-
       - name: Build
         run: |
           export DEVKITPRO=/opt/devkitpro
