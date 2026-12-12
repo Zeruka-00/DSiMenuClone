@@ -26,26 +26,25 @@ jobs:
           apt-get update && apt-get install -y imagemagick
           mkdir -p romfs/graphics
           
-          echo "=== Files uploaded in repo ==="
-          find romfs -type f
-          
-          echo "=== Converting (ignoring case) ==="
-          find romfs/graphics -type f -iname "*.png" -o -iname "*.bmp" | while read file; do
+          echo "=== 正在全仓库寻找 PNG 和 BMP 图片 ==="
+          # 不管你把图片放在哪，只要在仓库里，全部揪出来
+          find . -type f \( -iname "*.png" -o -iname "*.bmp" \) -not -path "./romfs/*" -not -path "./build/*" | while read file; do
             base=$(basename "$file")
             name="${base%.*}"
             lower_name=$(echo "$name" | tr '[:upper:]' '[:lower:]')
             
-            echo "Processing $file -> romfs/graphics/${lower_name}.t3x"
+            echo "发现图片: $file"
+            echo " -> 转换为: romfs/graphics/${lower_name}.t3x"
+            
             convert "$file" -strip "/tmp/${lower_name}.png"
             tex3ds --format rgba8 -o "romfs/graphics/${lower_name}.t3x" "/tmp/${lower_name}.png"
           done
           
-          echo "=== Files to be packaged into 3dsx ==="
+          echo "=== 最终打包进 3dsx 的文件如下 ==="
           find romfs -type f
 
       - name: Build
         run: |
-          # 强制输出所有环境变量，确保 make 能认出
           export DEVKITPRO=/opt/devkitpro
           export DEVKITARM=/opt/devkitpro/devkitARM
           export CTRULIB=/opt/devkitpro/libctru
