@@ -9,23 +9,44 @@ jobs:
   build:
     runs-on: ubuntu-latest
     container:
-      image: devkitpro/devkitpro:latest
-    env:
-      DEVKITPRO: /opt/devkitpro
-      DEVKITARM: /opt/devkitpro/devkitARM
+      image: devkitpro/devkitarm:latest
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v4
 
+      - name: Patch pacman XferCommand
+        run: |
+          set -x
+          PACMAN_CONF=/opt/devkitpro/pacman/etc/pacman.conf
+          echo "=== Original pacman.conf ==="
+          cat "$PACMAN_CONF"
+
+          # 先删掉任何已有的 XferCommand
+          sed -i '/^XferCommand/d' "$PACMAN_CONF"
+
+          # 关键：插到 [options] 下面，而不是文件末尾！
+          # 顺便用浏览器 UA，绕过 Cloudflare 的 UA 过滤
+          sed -i '/^\[options\]/a XferCommand = /usr/bin/curl -L -C - -f -o %o -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36" %u' "$PACMAN_CONF"
+
+          echo "=== Patched pacman.conf ==="
+          cat "$PACMAN_CONF"
+
+      - name: Install 3ds-dev
+        run: |
+          set -x
+          dkp-pacman -Sy --noconfirm || true
+          dkp-pacman -S --noconfirm --needed 3ds-dev
+
       - name: Verify libraries
         run: |
-          echo "=== Checking libctru / citro2d / citro3d ==="
           ls -la /opt/devkitpro/libctru/lib/libctru.a
           ls -la /opt/devkitpro/libctru/lib/libcitro2d.a
           ls -la /opt/devkitpro/libctru/lib/libcitro3d.a
 
       - name: Build
         run: |
-          export PATH=$DEVKITPRO/tools/bin:$PATH
           make 2>&1 | tee build.log
 
       - name: Upload build log
