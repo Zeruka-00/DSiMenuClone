@@ -26,16 +26,16 @@ jobs:
           apt-get update && apt-get install -y imagemagick
           mkdir -p romfs/graphics
           
+          # 【重要保险】：往 romfs 里塞一个占位文件，防止目录为空被跳过打包
+          echo "placeholder" > romfs/placeholder.txt
+
           echo "=== 正在全仓库寻找 PNG 和 BMP 图片 ==="
-          # 不管你把图片放在哪，只要在仓库里，全部揪出来
           find . -type f \( -iname "*.png" -o -iname "*.bmp" \) -not -path "./romfs/*" -not -path "./build/*" | while read file; do
             base=$(basename "$file")
             name="${base%.*}"
             lower_name=$(echo "$name" | tr '[:upper:]' '[:lower:]')
             
-            echo "发现图片: $file"
-            echo " -> 转换为: romfs/graphics/${lower_name}.t3x"
-            
+            echo "发现图片: $file -> romfs/graphics/${lower_name}.t3x"
             convert "$file" -strip "/tmp/${lower_name}.png"
             tex3ds --format rgba8 -o "romfs/graphics/${lower_name}.t3x" "/tmp/${lower_name}.png"
           done
@@ -47,7 +47,6 @@ jobs:
         run: |
           export DEVKITPRO=/opt/devkitpro
           export DEVKITARM=/opt/devkitpro/devkitARM
-          export CTRULIB=/opt/devkitpro/libctru
           export PATH=$DEVKITPRO/tools/bin:$PATH
           make 2>&1 | tee build.log
 
