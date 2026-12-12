@@ -16,51 +16,44 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Patch pacman XferCommand
+      - name: Diagnose
         run: |
-          set -x
-          PACMAN_CONF=/opt/devkitpro/pacman/etc/pacman.conf
-          echo "=== Original pacman.conf ==="
-          cat "$PACMAN_CONF"
+          echo "===== ENV ====="
+          echo "DEVKITPRO=$DEVKITPRO"
+          echo "DEVKITARM=$DEVKITARM"
+          env | grep -i devkit || echo "(no devkit env vars)"
 
-          # 先删掉任何已有的 XferCommand
-          sed -i '/^XferCommand/d' "$PACMAN_CONF"
+          echo "===== /opt/devkitpro top ====="
+          ls /opt/devkitpro || true
 
-          # 关键：插到 [options] 下面，而不是文件末尾！
-          # 顺便用浏览器 UA，绕过 Cloudflare 的 UA 过滤
-          sed -i '/^\[options\]/a XferCommand = /usr/bin/curl -L -C - -f -o %o -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36" %u' "$PACMAN_CONF"
+          echo "===== find libctru.a ====="
+          find /opt/devkitpro -name "libctru.a" 2>/dev/null || echo "NOT FOUND"
 
-          echo "=== Patched pacman.conf ==="
-          cat "$PACMAN_CONF"
+          echo "===== find libcitro2d.a ====="
+          find /opt/devkitpro -name "libcitro2d.a" 2>/dev/null || echo "NOT FOUND"
 
-      - name: Install 3ds-dev
-        run: |
-          set -x
-          dkp-pacman -Sy --noconfirm || true
-          dkp-pacman -S --noconfirm --needed 3ds-dev
+          echo "===== find libcitro3d.a ====="
+          find /opt/devkitpro -name "libcitro3d.a" 2>/dev/null || echo "NOT FOUND"
 
-      - name: Verify libraries
-        run: |
-          ls -la /opt/devkitpro/libctru/lib/libctru.a
-          ls -la /opt/devkitpro/libctru/lib/libcitro2d.a
-          ls -la /opt/devkitpro/libctru/lib/libcitro3d.a
+          echo "===== Makefile ====="
+          cat Makefile
 
-      - name: Build
-        run: |
-          make 2>&1 | tee build.log
+          echo "===== 3ds_rules lines 40-50 ====="
+          sed -n '40,50p' $DEVKITARM/3ds_rules || true
 
-      - name: Upload build log
+          echo "===== make -n (dry run) ====="
+          make -n 2>&1 | head -60 || true
+
+          echo "===== make (actual) ====="
+          make 2>&1 | tee build.log || true
+
+          echo "===== pacman installed packages ====="
+          dkp-pacman -Q 2>&1 | head -30 || true
+
+      - name: Upload log
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: build-log
+          name: diag-log
           path: build.log
           if-no-files-found: ignore
-
-      - name: Upload 3dsx
-        if: success()
-        uses: actions/upload-artifact@v4
-        with:
-          name: DSiMenuClone
-          path: "*.3dsx"
-          if-no-files-found: error
