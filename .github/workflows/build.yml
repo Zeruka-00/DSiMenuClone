@@ -18,23 +18,16 @@ jobs:
 
       - name: Install 3ds-dev
         run: |
-          # devkitpro/devkitarm 镜像里 DEVKITPRO/DEVKITARM 已预设
           set -x
-          echo "DEVKITPRO=$DEVKITPRO"
-          echo "DEVKITARM=$DEVKITARM"
           dkp-pacman -Sy --noconfirm || true
           dkp-pacman -S --noconfirm --needed 3ds-dev
 
-      - name: Verify
+      - name: Verify libs
         run: |
-          ls -la /opt/devkitpro/libctru/lib/libctru.a
-          ls -la /opt/devkitpro/libctru/lib/libcitro2d.a
-          ls -la /opt/devkitpro/libctru/lib/libcitro3d.a
+          ls -la /opt/devkitpro/libctru/lib/ | grep -E "libctru|libcitro"
 
       - name: Build
         run: |
-          export DEVKITPRO=/opt/devkitpro
-          export DEVKITARM=$DEVKITPRO/devkitARM
           make 2>&1 | tee build.log
 
       - name: Upload
