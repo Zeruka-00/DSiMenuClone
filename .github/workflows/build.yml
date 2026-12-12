@@ -18,16 +18,37 @@ jobs:
 
       - name: Install 3ds-dev
         run: |
-          set -x
           dkp-pacman -Sy --noconfirm || true
           dkp-pacman -S --noconfirm --needed 3ds-dev
 
-      - name: Verify libs
+      - name: Convert Pix to T3X
         run: |
-          ls -la /opt/devkitpro/libctru/lib/ | grep -E "libctru|libcitro"
+          apt-get update && apt-get install -y imagemagick
+          mkdir -p romfs/graphics/out
+          
+          # 遍历 romfs/graphics 下的 png 和 bmp
+          for f in romfs/graphics/*.png romfs/graphics/*.bmp; do
+            [ -e "$f" ] || continue
+            base=$(basename "$f")
+            name="${base%.*}"
+            
+            if [[ "$f" == *.bmp ]]; then
+              convert "$f" "romfs/graphics/out/$name.png"
+              target="romfs/graphics/out/$name.png"
+            else
+              cp "$f" "romfs/graphics/out/$name.png"
+              target="romfs/graphics/out/$name.png"
+            fi
+            
+            # 转换为 t3x
+            tex3ds -i "$target" -o "romfs/graphics/$name.t3x"
+          done
 
       - name: Build
         run: |
+          export DEVKITPRO=/opt/devkitpro
+          export DEVKITARM=$DEVKITPRO/devkitARM
+          export PATH=$DEVKITPRO/tools/bin:$PATH
           make 2>&1 | tee build.log
 
       - name: Upload
@@ -38,4 +59,3 @@ jobs:
           path: |
             build.log
             *.3dsx
-          if-no-files-found: ignore
