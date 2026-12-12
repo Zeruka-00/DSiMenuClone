@@ -13,7 +13,7 @@ jobs:
 
       - name: Install devkitPro
         run: |
-          wget https://apt.devkitpro.org/install-devkitpro-pacman -O /tmp/install-dkp.sh
+          wget -U "dkp-apt" https://apt.devkitpro.org/install-devkitpro-pacman -O /tmp/install-dkp.sh
           chmod +x /tmp/install-dkp.sh
           sudo /tmp/install-dkp.sh
           sudo dkp-pacman -S --noconfirm --needed 3ds-dev
