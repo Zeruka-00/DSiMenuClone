@@ -26,15 +26,15 @@ jobs:
           mkdir -p romfs/graphics
           
           if [ -f "romfs/graphics/top.png" ]; then
-            tex3ds -i romfs/graphics/top.png -o romfs/graphics/top.t3x
+            tex3ds --atlas -i romfs/graphics/top.png -o romfs/graphics/top.t3x
           fi
           
           if [ -f "romfs/graphics/bottom.png" ]; then
-            tex3ds -i romfs/graphics/bottom.png -o romfs/graphics/bottom.t3x
+            tex3ds --atlas -i romfs/graphics/bottom.png -o romfs/graphics/bottom.t3x
           fi
           
           if [ -f "romfs/graphics/bubble.png" ]; then
-            tex3ds -i romfs/graphics/bubble.png -o romfs/graphics/bubble.t3x
+            tex3ds --atlas -i romfs/graphics/bubble.png -o romfs/graphics/bubble.t3x
           fi
 
       - name: Build
