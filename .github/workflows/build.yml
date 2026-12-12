@@ -17,31 +17,39 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Show env + existing libs
-        run: |
-          echo "=== ENV ==="
-          env | grep -i devkit || echo "(no devkit env vars)"
-          echo "=== Search existing libs ==="
-          find /opt/devkitpro -name "libctru.a"    2>/dev/null || echo "NO libctru"
-          find /opt/devkitpro -name "libcitro2d.a" 2>/dev/null || echo "NO libcitro2d"
-          find /opt/devkitpro -name "libcitro3d.a" 2>/dev/null || echo "NO libcitro3d"
-          ls /opt/devkitpro/devkitARM/3ds_rules 2>/dev/null || echo "NO 3ds_rules"
-
       - name: Fetch 3ds libs via wget (no pacman)
         run: |
           set -euxo pipefail
-          BASE="https://pkg.devkitpro.org/devkitpro/pacman/x86_64"
+          BASE="https://pkg.devkitpro.org/packages"
           UA="dkp-pacman"
 
-          echo "=== Download pacman db ==="
-          wget -U "$UA" "$BASE/dkp-libs.db"  -O /tmp/dkp-libs.db
-          wget -U "$UA" "$BASE/dkp-linux.db" -O /tmp/dkp-linux.db || true
+          echo "=== Download pacman dbs ==="
+          for ext in db db.tar.gz db.tar.zst; do
+            if wget -q -U "$UA" "$BASE/dkp-libs.$ext" -O /tmp/dkp-libs.db 2>/dev/null; then
+              echo "OK: dkp-libs.$ext"
+              break
+            fi
+          done
+          [ -s /tmp/dkp-libs.db ] || { echo "FAILED to fetch dkp-libs db"; exit 1; }
+
+          for ext in db db.tar.gz db.tar.zst; do
+            if wget -q -U "$UA" "$BASE/dkp-linux.$ext" -O /tmp/dkp-linux.db 2>/dev/null; then
+              echo "OK: dkp-linux.$ext"
+              break
+            fi
+          done
 
           echo "=== Extract db ==="
           mkdir -p /tmp/dbpkg
           cd /tmp/dbpkg
-          bsdtar -xf /tmp/dkp-libs.db
-          [ -f /tmp/dkp-linux.db ] && bsdtar -xf /tmp/dkp-linux.db || true
+          # db 可能是 gzip / zstd / 纯 tar
+          tar -xf /tmp/dkp-libs.db 2>/dev/null \
+            || bsdtar -xf /tmp/dkp-libs.db 2>/dev/null \
+            || (file /tmp/dkp-libs.db; exit 1)
+          if [ -s /tmp/dkp-linux.db ]; then
+            tar -xf /tmp/dkp-linux.db 2>/dev/null \
+              || bsdtar -xf /tmp/dkp-linux.db 2>/dev/null || true
+          fi
           ls -d */ | head -30
 
           echo "=== Fetch + install each package ==="
@@ -52,10 +60,15 @@ jobs:
               continue
             fi
             fname=$(grep -A1 '^%FILENAME%$' "$dir/desc" | sed -n '2p')
+            if [ -z "$fname" ]; then
+              echo "!! No %FILENAME% for $pkg"
+              continue
+            fi
             echo "==> $pkg => $fname"
             wget -U "$UA" "$BASE/$fname" -O "/tmp/$fname"
-            bsdtar -xf "/tmp/$fname" -C / 2>/dev/null || \
-              (zstd -d "/tmp/$fname" -c | tar -xf - -C /)
+            # .pkg.tar.zst 需要 zstd 或 bsdtar 解压，直接丢到 /
+            bsdtar -xf "/tmp/$fname" -C / 2>/dev/null \
+              || zstd -d "/tmp/$fname" -c | tar -xf - -C /
           done
 
           echo "=== Verify after install ==="
