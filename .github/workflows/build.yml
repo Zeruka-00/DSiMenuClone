@@ -23,24 +23,19 @@ jobs:
 
       - name: Convert Pix to T3X
         run: |
-          apt-get update && apt-get install -y imagemagick
-          mkdir -p romfs/graphics/out
+          mkdir -p romfs/graphics
           
-          for f in romfs/graphics/*.png romfs/graphics/*.bmp; do
-            [ -e "$f" ] || continue
-            base=$(basename "$f")
-            name="${base%.*}"
-            
-            if [[ "$f" == *.bmp ]]; then
-              convert "$f" "romfs/graphics/out/$name.png"
-              target="romfs/graphics/out/$name.png"
-            else
-              cp "$f" "romfs/graphics/out/$name.png"
-              target="romfs/graphics/out/$name.png"
-            fi
-            
-            tex3ds -i "$target" -o "romfs/graphics/$name.t3x"
-          done
+          if [ -f "romfs/graphics/top.png" ]; then
+            tex3ds -i romfs/graphics/top.png -o romfs/graphics/top.t3x
+          fi
+          
+          if [ -f "romfs/graphics/bottom.png" ]; then
+            tex3ds -i romfs/graphics/bottom.png -o romfs/graphics/bottom.t3x
+          fi
+          
+          if [ -f "romfs/graphics/bubble.png" ]; then
+            tex3ds -i romfs/graphics/bubble.png -o romfs/graphics/bubble.t3x
+          fi
 
       - name: Build
         run: |
