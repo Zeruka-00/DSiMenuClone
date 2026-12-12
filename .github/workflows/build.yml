@@ -30,17 +30,13 @@ jobs:
           find romfs -type f
           
           echo "=== Converting (ignoring case) ==="
-          # 寻找 png 并且统一转换成小写的 t3x
           find romfs/graphics -type f -iname "*.png" -o -iname "*.bmp" | while read file; do
             base=$(basename "$file")
             name="${base%.*}"
             lower_name=$(echo "$name" | tr '[:upper:]' '[:lower:]')
             
             echo "Processing $file -> romfs/graphics/${lower_name}.t3x"
-            
-            # 先洗图，放到 /tmp
             convert "$file" -strip "/tmp/${lower_name}.png"
-            # 再转格式
             tex3ds --format rgba8 -o "romfs/graphics/${lower_name}.t3x" "/tmp/${lower_name}.png"
           done
           
@@ -49,8 +45,10 @@ jobs:
 
       - name: Build
         run: |
+          # 强制输出所有环境变量，确保 make 能认出
           export DEVKITPRO=/opt/devkitpro
-          export DEVKITARM=$DEVKITPRO/devkitARM
+          export DEVKITARM=/opt/devkitpro/devkitARM
+          export CTRULIB=/opt/devkitpro/libctru
           export PATH=$DEVKITPRO/tools/bin:$PATH
           make 2>&1 | tee build.log
 
