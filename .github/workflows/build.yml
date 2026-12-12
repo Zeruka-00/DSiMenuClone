@@ -13,47 +13,67 @@ jobs:
     defaults:
       run:
         shell: bash
+
     steps:
       - uses: actions/checkout@v4
 
-      - name: Diagnose
+      - name: Show env + existing libs
         run: |
-          echo "===== ENV ====="
-          echo "DEVKITPRO=$DEVKITPRO"
-          echo "DEVKITARM=$DEVKITARM"
+          echo "=== ENV ==="
           env | grep -i devkit || echo "(no devkit env vars)"
+          echo "=== Search existing libs ==="
+          find /opt/devkitpro -name "libctru.a"    2>/dev/null || echo "NO libctru"
+          find /opt/devkitpro -name "libcitro2d.a" 2>/dev/null || echo "NO libcitro2d"
+          find /opt/devkitpro -name "libcitro3d.a" 2>/dev/null || echo "NO libcitro3d"
+          ls /opt/devkitpro/devkitARM/3ds_rules 2>/dev/null || echo "NO 3ds_rules"
 
-          echo "===== /opt/devkitpro top ====="
-          ls /opt/devkitpro || true
+      - name: Fetch 3ds libs via wget (no pacman)
+        run: |
+          set -euxo pipefail
+          BASE="https://pkg.devkitpro.org/devkitpro/pacman/x86_64"
+          UA="dkp-pacman"
 
-          echo "===== find libctru.a ====="
-          find /opt/devkitpro -name "libctru.a" 2>/dev/null || echo "NOT FOUND"
+          echo "=== Download pacman db ==="
+          wget -U "$UA" "$BASE/dkp-libs.db"  -O /tmp/dkp-libs.db
+          wget -U "$UA" "$BASE/dkp-linux.db" -O /tmp/dkp-linux.db || true
 
-          echo "===== find libcitro2d.a ====="
-          find /opt/devkitpro -name "libcitro2d.a" 2>/dev/null || echo "NOT FOUND"
+          echo "=== Extract db ==="
+          mkdir -p /tmp/dbpkg
+          cd /tmp/dbpkg
+          bsdtar -xf /tmp/dkp-libs.db
+          [ -f /tmp/dkp-linux.db ] && bsdtar -xf /tmp/dkp-linux.db || true
+          ls -d */ | head -30
 
-          echo "===== find libcitro3d.a ====="
-          find /opt/devkitpro -name "libcitro3d.a" 2>/dev/null || echo "NOT FOUND"
+          echo "=== Fetch + install each package ==="
+          for pkg in libctru citro2d citro3d devkitarm-rules; do
+            dir=$(find . -maxdepth 1 -type d -name "${pkg}-*" | head -1)
+            if [ -z "$dir" ]; then
+              echo "!! Package not in db: $pkg"
+              continue
+            fi
+            fname=$(grep -A1 '^%FILENAME%$' "$dir/desc" | sed -n '2p')
+            echo "==> $pkg => $fname"
+            wget -U "$UA" "$BASE/$fname" -O "/tmp/$fname"
+            bsdtar -xf "/tmp/$fname" -C / 2>/dev/null || \
+              (zstd -d "/tmp/$fname" -c | tar -xf - -C /)
+          done
 
-          echo "===== Makefile ====="
-          cat Makefile
+          echo "=== Verify after install ==="
+          find /opt/devkitpro -name "libctru.a"    2>/dev/null || echo "STILL NO libctru"
+          find /opt/devkitpro -name "libcitro2d.a" 2>/dev/null || echo "STILL NO libcitro2d"
+          find /opt/devkitpro -name "libcitro3d.a" 2>/dev/null || echo "STILL NO libcitro3d"
+          ls /opt/devkitpro/devkitARM/3ds_rules 2>/dev/null || echo "STILL NO 3ds_rules"
 
-          echo "===== 3ds_rules lines 40-50 ====="
-          sed -n '40,50p' $DEVKITARM/3ds_rules || true
+      - name: Build
+        run: |
+          make 2>&1 | tee build.log
 
-          echo "===== make -n (dry run) ====="
-          make -n 2>&1 | head -60 || true
-
-          echo "===== make (actual) ====="
-          make 2>&1 | tee build.log || true
-
-          echo "===== pacman installed packages ====="
-          dkp-pacman -Q 2>&1 | head -30 || true
-
-      - name: Upload log
+      - name: Upload output
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: diag-log
-          path: build.log
+          name: DSiMenuClone-output
+          path: |
+            build.log
+            *.3dsx
           if-no-files-found: ignore
