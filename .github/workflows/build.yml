@@ -8,35 +8,13 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    container:
+      image: devkitpro/devkitpro:latest
+    env:
+      DEVKITPRO: /opt/devkitpro
+      DEVKITARM: /opt/devkitpro/devkitARM
     steps:
       - uses: actions/checkout@v4
-
-      - name: Install devkitPro
-        run: |
-          # 1. 下载安装脚本（用 dkp-apt UA 绕过 Cloudflare）
-          wget -U "dkp-apt" https://apt.devkitpro.org/install-devkitpro-pacman -O /tmp/install-dkp.sh
-          chmod +x /tmp/install-dkp.sh
-
-          # 2. 执行安装脚本。postinst 会跑 pacman -Sy 并因 403 失败，
-          #    所以允许这一段以非零退出，我们后面手动收尾。
-          sudo /tmp/install-dkp.sh || true
-
-          # 3. 找到 dkp-pacman 的 pacman.conf，配一个带 dkp-pacman UA 的 XferCommand
-          PACMAN_CONF=""
-          for p in /opt/devkitpro/pacman/etc/pacman.conf /etc/pacman.conf; do
-            if [ -f "$p" ]; then PACMAN_CONF="$p"; break; fi
-          done
-          echo "=== Using pacman.conf: $PACMAN_CONF ==="
-          if [ -n "$PACMAN_CONF" ]; then
-            sudo sed -i '/^XferCommand/d' "$PACMAN_CONF"
-            echo 'XferCommand = /usr/bin/curl -L -C - -f -o %o -A "dkp-pacman" %u' | sudo tee -a "$PACMAN_CONF"
-          fi
-
-          # 4. 让 dpkg 重新配置之前失败过的包，此时它带着 XferCommand 去跑 pacman -Sy
-          sudo dpkg --configure -a || true
-
-          # 5. 正式装 3ds-dev
-          sudo dkp-pacman -S --noconfirm --needed 3ds-dev
 
       - name: Verify libraries
         run: |
@@ -47,8 +25,6 @@ jobs:
 
       - name: Build
         run: |
-          export DEVKITPRO=/opt/devkitpro
-          export DEVKITARM=$DEVKITPRO/devkitARM
           export PATH=$DEVKITPRO/tools/bin:$PATH
           make 2>&1 | tee build.log
 
