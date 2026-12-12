@@ -26,7 +26,6 @@ jobs:
           apt-get update && apt-get install -y imagemagick
           mkdir -p romfs/graphics/out
           
-          # 遍历 romfs/graphics 下的 png 和 bmp
           for f in romfs/graphics/*.png romfs/graphics/*.bmp; do
             [ -e "$f" ] || continue
             base=$(basename "$f")
@@ -40,7 +39,6 @@ jobs:
               target="romfs/graphics/out/$name.png"
             fi
             
-            # 转换为 t3x
             tex3ds -i "$target" -o "romfs/graphics/$name.t3x"
           done
 
