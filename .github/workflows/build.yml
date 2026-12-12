@@ -8,26 +8,27 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-    container:
-      image: devkitpro/devkitarm:latest
-    env:
-      DEVKITPRO: /opt/devkitpro
-      DEVKITARM: /opt/devkitpro/devkitARM
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install 3DS libraries
+      - name: Install devkitPro
         run: |
-          echo "=== Checking for existing libctru ==="
-          ls /opt/devkitpro/libctru/lib/libctru.a 2>/dev/null && echo "ALREADY PRESENT" || echo "MISSING, installing..."
-          pacman -S --noconfirm --needed 3ds-dev || true
-          echo "=== After install ==="
-          ls /opt/devkitpro/libctru/lib/libctru.a || echo "STILL MISSING"
-          ls /opt/devkitpro/citro2d/lib/libcitro2d.a || true
-          ls /opt/devkitpro/citro3d/lib/libcitro3d.a || true
+          wget https://apt.devkitpro.org/install-devkitpro-pacman -O /tmp/install-dkp.sh
+          chmod +x /tmp/install-dkp.sh
+          sudo /tmp/install-dkp.sh
+          sudo dkp-pacman -S --noconfirm --needed 3ds-dev
+
+      - name: Verify libraries
+        run: |
+          ls -la /opt/devkitpro/libctru/lib/libctru.a
+          ls -la /opt/devkitpro/libctru/lib/libcitro2d.a
+          ls -la /opt/devkitpro/libctru/lib/libcitro3d.a
 
       - name: Build
         run: |
+          export DEVKITPRO=/opt/devkitpro
+          export DEVKITARM=$DEVKITPRO/devkitARM
+          export PATH=$DEVKITPRO/tools/bin:$PATH
           make 2>&1 | tee build.log
 
       - name: Upload build log
