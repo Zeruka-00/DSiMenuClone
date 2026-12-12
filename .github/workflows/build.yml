@@ -10,14 +10,44 @@ jobs:
     runs-on: ubuntu-latest
     container:
       image: devkitpro/devkitarm:latest
+    env:
+      DEVKITPRO: /opt/devkitpro
+      DEVKITARM: /opt/devkitpro/devkitARM
     steps:
       - uses: actions/checkout@v4
+
+      - name: Show files
+        run: |
+          echo "=== pwd ==="
+          pwd
+          echo "=== ls -la ==="
+          ls -la
+          echo "=== tree ==="
+          find . -maxdepth 2 -not -path './.git*' | sort
+
+      - name: Show Makefile
+        run: |
+          echo "=== Makefile content ==="
+          cat Makefile || echo "!!!! NO MAKEFILE FOUND !!!!"
+          echo "=== end ==="
+
+      - name: Show 3ds_rules exists
+        run: |
+          ls -la $DEVKITARM/3ds_rules || echo "!!!! 3ds_rules MISSING !!!!"
+
       - name: Build
         run: |
-          export DEVKITPRO=/opt/devkitpro
-          export DEVKITARM=$DEVKITPRO/devkitARM
-          make
-      - name: Upload artifact
+          make 2>&1 | tee build.log
+
+      - name: Upload log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: build.log
+
+      - name: Upload 3dsx
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: DSiMenuClone
