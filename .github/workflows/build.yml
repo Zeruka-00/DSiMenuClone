@@ -16,35 +16,27 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Show files
+      - name: Install 3DS libraries
         run: |
-          echo "=== pwd ==="
-          pwd
-          echo "=== ls -la ==="
-          ls -la
-          echo "=== tree ==="
-          find . -maxdepth 2 -not -path './.git*' | sort
-
-      - name: Show Makefile
-        run: |
-          echo "=== Makefile content ==="
-          cat Makefile || echo "!!!! NO MAKEFILE FOUND !!!!"
-          echo "=== end ==="
-
-      - name: Show 3ds_rules exists
-        run: |
-          ls -la $DEVKITARM/3ds_rules || echo "!!!! 3ds_rules MISSING !!!!"
+          echo "=== Checking for existing libctru ==="
+          ls /opt/devkitpro/libctru/lib/libctru.a 2>/dev/null && echo "ALREADY PRESENT" || echo "MISSING, installing..."
+          pacman -S --noconfirm --needed 3ds-dev || true
+          echo "=== After install ==="
+          ls /opt/devkitpro/libctru/lib/libctru.a || echo "STILL MISSING"
+          ls /opt/devkitpro/citro2d/lib/libcitro2d.a || true
+          ls /opt/devkitpro/citro3d/lib/libcitro3d.a || true
 
       - name: Build
         run: |
           make 2>&1 | tee build.log
 
-      - name: Upload log
+      - name: Upload build log
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: build-log
           path: build.log
+          if-no-files-found: ignore
 
       - name: Upload 3dsx
         if: success()
@@ -52,3 +44,4 @@ jobs:
         with:
           name: DSiMenuClone
           path: "*.3dsx"
+          if-no-files-found: error
